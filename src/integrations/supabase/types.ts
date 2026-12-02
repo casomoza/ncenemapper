@@ -34,6 +34,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           category?: string
           code: string
@@ -85,7 +86,7 @@ export type Database = {
       ge_areas: {
         Row: {
           area_code: string
-          course_descriptions: Json
+          course_descriptions: NonNullable<Json>
           courses: string[]
           created_at: string
           id: string
@@ -95,9 +96,10 @@ export type Database = {
           units_note: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_code: string
-          course_descriptions?: Json
+          course_descriptions?: NonNullable<Json>
           courses?: string[]
           created_at?: string
           id?: string
@@ -109,7 +111,7 @@ export type Database = {
         }
         Update: {
           area_code?: string
-          course_descriptions?: Json
+          course_descriptions?: NonNullable<Json>
           courses?: string[]
           created_at?: string
           id?: string
@@ -129,6 +131,7 @@ export type Database = {
           prereq_code: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           course_code: string
           created_at?: string
@@ -147,25 +150,26 @@ export type Database = {
       }
       program_electives: {
         Row: {
-          course_descriptions: Json
+          course_descriptions: NonNullable<Json>
           courses: string[]
           created_at: string
           group_code: string
           id: string
-          option_terms: Json
+          option_terms: NonNullable<Json>
           program_id: string
           sort_order: number
           title: string
           units_note: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          course_descriptions?: Json
+          course_descriptions?: NonNullable<Json>
           courses?: string[]
           created_at?: string
           group_code: string
           id?: string
-          option_terms?: Json
+          option_terms?: NonNullable<Json>
           program_id: string
           sort_order?: number
           title?: string
@@ -173,12 +177,12 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          course_descriptions?: Json
+          course_descriptions?: NonNullable<Json>
           courses?: string[]
           created_at?: string
           group_code?: string
           id?: string
-          option_terms?: Json
+          option_terms?: NonNullable<Json>
           program_id?: string
           sort_order?: number
           title?: string
@@ -201,6 +205,7 @@ export type Database = {
           total_units: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cluster?: string
           created_at?: string
@@ -236,6 +241,7 @@ export type Database = {
           key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bool_value?: boolean
           created_at?: string
@@ -257,6 +263,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
