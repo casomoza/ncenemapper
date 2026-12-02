@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -21,7 +22,12 @@ const programs = [
 
 describe("admin ProgramList", () => {
   it("groups by cluster, sorted, and filters on search", () => {
-    render(<ProgramList programs={programs} onDelete={() => {}} />);
+    const queryClient = new QueryClient();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ProgramList programs={programs} onDelete={() => {}} />
+      </QueryClientProvider>,
+    );
 
     const headers = screen.getAllByRole("button", { expanded: true }).map((b) => b.textContent);
     expect(headers[0]).toContain("School of Business & Management");
