@@ -14,10 +14,10 @@ export const Route = createFileRoute("/counselor")({
   component: CounselorPage,
   head: () => ({
     meta: [
-      { title: "Counselor Course Rotation — Norco College Pathways" },
-      { name: "description", content: "Live term-by-term course rotation for every Norco College school and program, for counselors." },
-      { property: "og:title", content: "Counselor Course Rotation — Norco College Pathways" },
-      { property: "og:description", content: "Live term-by-term course rotation for every Norco College school and program, for counselors." },
+      { title: "Course Rotations — Norco College Pathways" },
+      { name: "description", content: "Live term-by-term course rotations for every Norco College school and program." },
+      { property: "og:title", content: "Course Rotations — Norco College Pathways" },
+      { property: "og:description", content: "Live term-by-term course rotations for every Norco College school and program." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -115,7 +115,7 @@ function CounselorPage() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-6 py-10">
-        <h1 className="text-3xl font-bold text-primary">Counselor course rotation</h1>
+        <h1 className="text-3xl font-bold text-primary">Course Rotations</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
           Which terms each required and elective course is offered, read live from the current catalog every time this page loads.
           General Education courses are excluded.

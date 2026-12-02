@@ -34,7 +34,7 @@ export function SiteHeader() {
             className="text-foreground/80 transition-colors hover:text-primary"
             activeProps={{ className: "text-primary" }}
           >
-            Counselor
+            Course Rotations
           </Link>
           <Link
             to="/admin"

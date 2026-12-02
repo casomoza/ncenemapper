@@ -14,3 +14,5 @@
 - [ ] Counselor elective expansion/deduplication: verify current school data, locally and live.
 - [ ] Administration of Justice pathway PDF: generate and visually inspect 12-option map/appendix, locally and live.
 - [ ] Verify production build, publish, and report unset elective terms.
+- [ ] Redesign pathway PDF page 1 with bold course blocks, category bars, DE badges, mini term grids, prereq markers, and a legend; visually check Early Childhood Education.
+- [ ] Rename the public Counselor page heading and metadata to Course Rotations; keep the nav label consistent.

@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTable, { type CellHookData } from "jspdf-autotable";
 import type { Course, ElectiveGroup, Program } from "@/lib/program";
 import { findElectiveGroup } from "@/lib/program";
 import norcoLogo from "@/assets/norco-logo.png";
@@ -71,6 +71,159 @@ type PdfOptions = {
 };
 
 type PdfProgram = Pick<Program, "id" | "name" | "degreeType" | "cluster" | "description" | "totalUnits" | "electives">;
+
+type PathwayMapEntry = {
+  course: Course;
+  selected: { code: string; title: string };
+  titleLines: string[];
+};
+
+type PathwayMapCell = {
+  content: "";
+  mapEntries: PathwayMapEntry[];
+  termUnits: number;
+  styles: { minCellHeight: number };
+};
+
+const ELECTIVE_ACCENT: [number, number, number] = [45, 105, 102];
+const MINI_TERMS = [
+  { label: "F", term: "Fall" },
+  { label: "W", term: "Winter" },
+  { label: "Sp", term: "Spring" },
+  { label: "Su", term: "Summer" },
+] as const;
+
+function mapEntryHeight(entry: PathwayMapEntry, fontSize: number): number {
+  return fontSize + 3 + entry.titleLines.length * (fontSize + 1.7) + 18;
+}
+
+function drawMiniTermGrid(doc: jsPDF, course: Course, x: number, y: number): number {
+  const offered = new Set(
+    [course.semester, ...(course.termsOffered ?? [])].map((term) => term.toLowerCase()),
+  );
+  const cellWidth = 17;
+  const cellHeight = 10;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(5.4);
+  doc.setLineWidth(0.35);
+  MINI_TERMS.forEach(({ label, term }, index) => {
+    const cellX = x + index * (cellWidth + 1);
+    const isOffered = offered.has(term.toLowerCase());
+    doc.setFillColor(...(isOffered ? CLARET : ([237, 234, 228] as [number, number, number])));
+    doc.setDrawColor(...(isOffered ? CLARET : ([213, 208, 199] as [number, number, number])));
+    doc.rect(cellX, y, cellWidth, cellHeight, "FD");
+    doc.setTextColor(...(isOffered ? ([255, 255, 255] as [number, number, number]) : ([155, 150, 143] as [number, number, number])));
+    doc.text(label, cellX + cellWidth / 2, y + 7, { align: "center" });
+  });
+  return MINI_TERMS.length * (cellWidth + 1) - 1;
+}
+
+function drawDeBadge(doc: jsPDF, x: number, baseline: number): void {
+  doc.setFillColor(...GOLD);
+  doc.setDrawColor(...GOLD);
+  doc.roundedRect(x, baseline - 7, 16, 9, 1.5, 1.5, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(5.6);
+  doc.setTextColor(...BURGUNDY);
+  doc.text("DE", x + 8, baseline - 1, { align: "center" });
+}
+
+function drawPathwayMapCell(doc: jsPDF, data: CellHookData, fontSize: number): void {
+  const raw = data.cell.raw;
+  if (typeof raw !== "object" || raw === null || !("mapEntries" in raw)) return;
+  const { mapEntries, termUnits } = raw as PathwayMapCell;
+  const { x, y, width } = data.cell;
+  const textX = x + 10;
+  const right = x + width - 4;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(fontSize - 0.3);
+  doc.setTextColor(...MUTED);
+  doc.text(`${termUnits} units`, textX, y + 10);
+
+  let cursor = y + 17;
+  for (const entry of mapEntries) {
+    const { course, selected, titleLines } = entry;
+    const entryHeight = mapEntryHeight(entry, fontSize);
+    const isElective = /^ELEC\s/i.test(course.code);
+    doc.setFillColor(...(isElective ? ELECTIVE_ACCENT : CLARET));
+    doc.rect(x + 3, cursor, 3, entryHeight - 4, "F");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(fontSize + 1);
+    doc.setTextColor(...INK);
+    const codeBaseline = cursor + fontSize + 1;
+    doc.text(selected.code, textX, codeBaseline);
+    let markerX = textX + doc.getTextWidth(selected.code) + 3;
+    if (course.dualEnrollment) {
+      drawDeBadge(doc, markerX, codeBaseline);
+      markerX += 19;
+    }
+    if (course.prerequisite) {
+      doc.setFontSize(fontSize + 2);
+      doc.setTextColor(...BURGUNDY);
+      doc.text("†", markerX, codeBaseline);
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(fontSize + 0.7);
+    doc.setTextColor(...BURGUNDY);
+    const titleBaseline = codeBaseline + fontSize + 2.7;
+    doc.text(titleLines, textX, titleBaseline, { lineHeightFactor: 1.08 });
+
+    const metadataY = titleBaseline + (titleLines.length - 1) * (fontSize + 1.7) + 5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(fontSize - 0.2);
+    doc.setTextColor(...MUTED);
+    doc.text(
+      `${course.units} units${course.optional ? " · Optional" : ""}`,
+      textX,
+      metadataY + 7,
+    );
+    drawMiniTermGrid(doc, course, right - 71, metadataY);
+    cursor += entryHeight;
+  }
+}
+
+function drawPathwayMapLegend(doc: jsPDF, margin: number): void {
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.4);
+  doc.setTextColor(...BURGUNDY);
+  doc.text("HOW TO READ EACH COURSE", margin, 556);
+
+  const itemY = 564;
+  doc.setFillColor(...CLARET);
+  doc.rect(margin, itemY, 3, 10, "F");
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...INK);
+  doc.text("Core", margin + 8, itemY + 7);
+
+  doc.setFillColor(...ELECTIVE_ACCENT);
+  doc.rect(margin + 52, itemY, 3, 10, "F");
+  doc.text("Elective", margin + 60, itemY + 7);
+
+  drawDeBadge(doc, margin + 122, itemY + 8);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.4);
+  doc.setTextColor(...INK);
+  doc.text("Dual Enrollment", margin + 143, itemY + 7);
+
+  const legendCourse = { semester: "Fall", termsOffered: ["Fall", "Spring"] } as Course;
+  const gridWidth = drawMiniTermGrid(doc, legendCourse, margin + 232, itemY);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.4);
+  doc.setTextColor(...INK);
+  doc.text("Filled terms = offered", margin + 232 + gridWidth + 7, itemY + 7);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(...BURGUNDY);
+  doc.text("†", margin + 424, itemY + 8);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.4);
+  doc.setTextColor(...INK);
+  doc.text("Prerequisite (details on page 2)", margin + 434, itemY + 7);
+}
 
 function categoryLabel(course: Course): string {
   if (/^ELEC\s/i.test(course.code)) return "Elective";
@@ -159,20 +312,23 @@ export function createPathwayPdf(
   const mapRows = years.map((year) => {
     const yearCourses = courses.filter((course) => course.year === year);
     const yearUnits = yearCourses.reduce((sum, course) => sum + course.units, 0);
-    const termCells = TERM_ORDER.map((term) => {
+    const termCells: (string | PathwayMapCell)[] = TERM_ORDER.map((term) => {
       const termCourses = yearCourses.filter((course) => course.semester === term);
       if (termCourses.length === 0) return "—";
       const termUnits = termCourses.reduce((sum, course) => sum + course.units, 0);
-      return [
-        `${termUnits} units`,
-        ...termCourses.map((course) => {
-          const selected = options.selectedCourse(course);
-          const prerequisite = course.prerequisite ? `\nPrereq: ${course.prerequisite}` : "";
-          const group = findElectiveGroup(program, course.code);
-          const optionList = group?.options.length ? `\nOptions: ${group.options.map((o) => o.code).join(", ")}` : "";
-          return `${selected.code} · ${selected.title} (${course.units})\n${courseLabels(course).join(" | ")}${prerequisite}${optionList}`;
-        }),
-      ].join("\n\n");
+      const mapEntries = termCourses.map((course): PathwayMapEntry => {
+        const selected = options.selectedCourse(course);
+        return {
+          course,
+          selected,
+          titleLines: doc.splitTextToSize(selected.title, 139) as string[],
+        };
+      });
+      const minCellHeight = 21 + mapEntries.reduce(
+        (height, entry) => height + mapEntryHeight(entry, mapFontSize),
+        0,
+      );
+      return { content: "", mapEntries, termUnits, styles: { minCellHeight } };
     });
     return [`Year ${year}\n${yearUnits} units`, ...termCells];
   });
@@ -182,14 +338,23 @@ export function createPathwayPdf(
     head: [["Year", ...TERM_ORDER]],
     body: mapRows,
     theme: "grid",
-    margin: { left: margin, right: margin, bottom: 30 },
+    margin: { left: margin, right: margin, bottom: 66 },
     styles: { font: "helvetica", fontSize: mapFontSize, cellPadding: 3, textColor: INK, valign: "top", overflow: "linebreak" },
     headStyles: { fillColor: CLARET, textColor: [255, 255, 255], fontStyle: "bold", halign: "center" },
     columnStyles: { 0: { cellWidth: 48, fontStyle: "bold", fillColor: [250, 244, 218] } },
     rowPageBreak: "avoid",
+    didDrawCell: (data) => {
+      if (data.section === "body" && data.column.index > 0) {
+        drawPathwayMapCell(doc, data, mapFontSize);
+      }
+    },
     didDrawPage: addBrand,
   });
 
+  const lastMapPage = doc.getNumberOfPages();
+  doc.setPage(1);
+  drawPathwayMapLegend(doc, margin);
+  doc.setPage(lastMapPage);
   doc.addPage();
   addBrand();
   doc.setFont("helvetica", "bold");
@@ -200,6 +365,7 @@ export function createPathwayPdf(
   doc.setFontSize(7.5);
   doc.setTextColor(...MUTED);
   doc.text("Plain-text labels replace interactive map controls in this print version.", margin, 40);
+  doc.text("† on page 1 marks a prerequisite; full prerequisite details are included below.", margin, 50);
 
   const detailHead = [
     ...(options.showCheckboxes ? ["Done"] : []),
@@ -233,7 +399,7 @@ export function createPathwayPdf(
   });
   const compact = courses.length > 36;
   autoTable(doc, {
-    startY: 48,
+    startY: 58,
     head: [detailHead],
     body: detailRows,
     theme: "grid",
