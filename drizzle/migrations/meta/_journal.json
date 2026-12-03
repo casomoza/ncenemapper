@@ -15,6 +15,13 @@
       "when": 1792512544194,
       "tag": "0001_elective_option_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796256042573,
+      "tag": "0002_scope_site_settings_read",
+      "breakpoints": true
     }
   ]
 }
